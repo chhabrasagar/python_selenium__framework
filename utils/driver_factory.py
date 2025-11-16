@@ -24,6 +24,18 @@ def get_driver(browser="chrome", headless=False):
         options.add_experimental_option("excludeSwitches", ["enable-automation"])
         options.add_experimental_option('useAutomationExtension', False)
         
+        # Disable notifications
+        prefs = {
+            "profile.default_content_setting_values.notifications": 2,
+            "profile.default_content_settings.popups": 0,
+            "credentials_enable_service": False,
+            "profile.password_manager_enabled": False
+        }
+        options.add_experimental_option("prefs", prefs)
+        
+        # Disable save password prompt
+        options.add_argument("--disable-save-password-bubble")
+        
         if headless:
             options.add_argument("--headless")
             options.add_argument("--no-sandbox")

@@ -1,26 +1,20 @@
+
 from selenium.webdriver.common.by import By
-from utils.waits import WaitHelper
+from .locators import LoginPageLocators, HomePageLocators
+from .base_page import BasePage
 from utils.config import Config
 
 
-class LoginPage:
+
+class LoginPage(BasePage):
     """Page Object Model for Login Page"""
 
     def __init__(self, driver):
-        self.driver = driver
-        self.wait = WaitHelper(driver, timeout=Config.EXPLICIT_WAIT)
-
-        # Locators
-        self.email_field = (By.ID, "email")
-        self.password_field = (By.ID, "pass")
-        self.login_btn = (By.NAME, "login")
-
-        # Covers all types of error messages
-        self.error_msg = (
-            By.XPATH,
-            "//div[contains(@class,'error') or contains(@id,'error') "
-            "or contains(text(),'incorrect') or contains(text(),'entered')]"
-        )
+        super().__init__(driver)
+        self.email_field = LoginPageLocators.EMAIL_FIELD
+        self.password_field = LoginPageLocators.PASSWORD_FIELD
+        self.login_btn = LoginPageLocators.LOGIN_BUTTON
+        self.error_msg = LoginPageLocators.ERROR_MSG
 
     def load(self):
         self.driver.get(Config.BASE_URL)
@@ -29,43 +23,30 @@ class LoginPage:
     def wait_for_page_load(self):
         self.wait.wait_for_element_visible(self.email_field)
 
+
     def enter_email(self, email):
-        element = self.wait.wait_for_element_visible(self.email_field)
-        element.clear()
-        element.send_keys(email)
+        self.enter_text_in_field(self.email_field, email)
 
     def enter_password(self, password):
-        element = self.wait.wait_for_element_visible(self.password_field)
-        element.clear()
-        element.send_keys(password)
+        self.enter_text_in_field(self.password_field, password)
 
     def enter_text_in_field(self, locator, text):
-        element = self.wait.wait_for_element_visible(locator)
-        element.clear()
-        element.send_keys(text)
+        print(f"[LoginPage] Entering text in field: {locator} -> {text}")
+        super().enter_text_in_field(locator, text)
 
-    def click_element(self, locator):
-        element = self.wait.wait_for_element_clickable(locator)
-        element.click()
 
-    def get_element_text(self, locator, timeout=None):
-        try:
-            element = self.wait.wait_for_element_visible(locator, timeout)
-            return element.text.strip()
-        except Exception:
-            return ""
+
 
     def click_login(self):
-        element = self.wait.wait_for_element_clickable(self.login_btn)
-        element.click()
+        self.click_element(self.login_btn)
 
     def get_error_message(self, custom_selectors=None, timeout=5):
         default_selectors = [
-            (By.XPATH, "//div[contains(text(),'incorrect')]"),
-            (By.XPATH, "//div[contains(text(),'entered')]"),
-            (By.XPATH, "//div[contains(@class,'error')]"),
-            (By.XPATH, "//div[contains(@id,'error')]"),
-            (By.XPATH, "//div[@role='alert']"),
+            LoginPageLocators.ERROR_MSG_INCORRECT,
+            LoginPageLocators.ERROR_MSG_ENTERED,
+            LoginPageLocators.ERROR_MSG_CLASS,
+            LoginPageLocators.ERROR_MSG_ID,
+            LoginPageLocators.ERROR_MSG_ALERT,
         ]
 
         selectors = custom_selectors if custom_selectors else default_selectors
@@ -83,4 +64,19 @@ class LoginPage:
             self.wait.wait_for_element_visible(self.login_btn, timeout=5)
             return True
         except Exception:
+            return False
+
+    def logout(self):
+        """Logout from the application if logged in"""
+        try:
+            # Wait for profile icon to be visible and clickable
+            self.wait.wait_for_element_visible(HomePageLocators.PROFILE_ICON, timeout=5)
+            profile_icon = self.wait.wait_for_element_clickable(HomePageLocators.PROFILE_ICON, timeout=5)
+            profile_icon.click()
+            # Wait for logout button to be clickable
+            logout_btn = self.wait.wait_for_element_clickable(HomePageLocators.LOGOUT_BUTTON, timeout=5)
+            logout_btn.click()
+            return True
+        except Exception:
+            # If not logged in, or elements not found, just skip
             return False

@@ -5,6 +5,7 @@ import os
 from datetime import datetime
 from utils.driver_factory import get_driver
 from utils.config import Config
+from pages.login_page import LoginPage
 
 # Setup logging
 logging.basicConfig(
@@ -20,14 +21,30 @@ logger = logging.getLogger(__name__)
 
 @pytest.fixture(scope="class")
 def setup(request):
-    """Setup fixture for test classes"""
     logger.info("Setting up driver...")
     driver = get_driver(browser=Config.BROWSER, headless=Config.HEADLESS)
     driver.implicitly_wait(Config.IMPLICIT_WAIT)
     request.cls.driver = driver
     
     yield
-    
+
+    cls_markers = getattr(request.cls, "pytestmark", [])
+    fn_markers = [m.name for m in request.node.iter_markers()]
+
+    skip_logout = (
+        "skip_logout" in fn_markers or
+        any(m.name == "skip_logout" for m in cls_markers)
+    )
+
+    if skip_logout:
+        logger.info("Logout skipped due to marker")
+    else:
+        try:
+            LoginPage(driver).logout()
+            logger.info("Logout successful")
+        except Exception as e:
+            logger.warning(f"Logout failed: {e}")
+
     logger.info("Tearing down driver...")
     driver.quit()
 
